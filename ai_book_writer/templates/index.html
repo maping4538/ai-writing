@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 书稿生成器</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="app-layout">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h1><span class="icon">&#9997;</span> AI 书稿生成器</h1>
+                <div class="subtitle">智能写作助手</div>
+            </div>
+            <nav class="sidebar-nav">
+                <button class="nav-item active" data-step="1">
+                    <span class="nav-num">1</span>
+                    <span class="nav-label">API 配置</span>
+                </button>
+                <button class="nav-item" data-step="2">
+                    <span class="nav-num">2</span>
+                    <span class="nav-label">书籍信息</span>
+                </button>
+                <button class="nav-item" data-step="3">
+                    <span class="nav-num">3</span>
+                    <span class="nav-label">大纲编辑</span>
+                </button>
+                <button class="nav-item" data-step="4">
+                    <span class="nav-num">4</span>
+                    <span class="nav-label">生成章节</span>
+                </button>
+                <button class="nav-item" data-step="5">
+                    <span class="nav-num">5</span>
+                    <span class="nav-label">导出书稿</span>
+                </button>
+            </nav>
+            <div class="sidebar-footer">
+                AI Book Writer v1.0
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Top Bar -->
+            <header class="top-bar">
+                <div style="display:flex;align-items:center;gap:12px;">
+                    <button class="menu-toggle" id="menu-toggle" onclick="toggleMobileMenu()">&#9776;</button>
+                    <span class="top-bar-title" id="top-bar-title">API 配置</span>
+                </div>
+                <div class="top-bar-actions">
+                    <button class="btn btn-ghost btn-small" onclick="Storage.clear(); location.reload();">重置</button>
+                </div>
+            </header>
+
+            <!-- Page Content -->
+            <div class="page-content">
+                <!-- Step 1: API Config -->
+                <div class="step-panel active" id="step-1">
+                    <h2 class="step-title">配置 AI 接口</h2>
+                    <p class="step-desc">选择你的 AI 提供商并测试连接</p>
+
+                    <div class="card-grid">
+                        <div class="select-card selected" onclick="selectProvider('ollama')" id="select-ollama">
+                            <div class="select-icon">&#127968;</div>
+                            <h4>本地 Ollama</h4>
+                            <p>使用本地运行的大模型，数据不出本机，完全免费</p>
+                        </div>
+                        <div class="select-card" onclick="selectProvider('openai')" id="select-openai">
+                            <div class="select-icon">&#9729;</div>
+                            <h4>OpenAI 兼容 API</h4>
+                            <p>使用在线 API（OpenAI、Claude、Gemini 等）</p>
+                        </div>
+                    </div>
+
+                    <div class="provider-fields active" id="ollama-fields">
+                        <div class="card">
+                            <div class="card-header">
+                                <div class="icon">&#9881;</div>
+                                <h3>Ollama 配置</h3>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>服务地址</label>
+                                    <input type="url" id="ollama-host" value="http://localhost:11434">
+                                </div>
+                                <div class="form-group">
+                                    <label>模型名称</label>
+                                    <input type="text" id="ollama-model" value="qwen2.5:14b" placeholder="如: qwen2.5:14b">
+                                </div>
+                            </div>
+                            <div class="alert alert-info">
+                                需先安装 Ollama 并运行模型：<code>ollama run qwen2.5:14b</code>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="provider-fields" id="openai-fields">
+                        <div class="card">
+                            <div class="card-header">
+                                <div class="icon">&#128273;</div>
+                                <h3>API 配置</h3>
+                            </div>
+                            <div class="form-group">
+                                <label>API Base URL</label>
+                                <input type="url" id="openai-base-url" value="https://api.openai.com/v1">
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>API Key</label>
+                                    <input type="password" id="openai-api-key" placeholder="sk-...">
+                                </div>
+                                <div class="form-group">
+                                    <label>模型</label>
+                                    <input type="text" id="openai-model" value="gpt-4o">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="btn-group">
+                        <button class="btn btn-secondary" id="btn-test-connection" onclick="testConnection()">测试连接</button>
+                        <button class="btn btn-primary" onclick="nextStep()">下一步</button>
+                    </div>
+                </div>
+
+                <!-- Step 2: Book Info -->
+                <div class="step-panel" id="step-2">
+                    <h2 class="step-title">书籍信息</h2>
+                    <p class="step-desc">填写基本信息，AI 将根据此生成大纲</p>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="icon">&#128214;</div>
+                            <h3>基本信息</h3>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>书名 *</label>
+                                <input type="text" id="book-title" placeholder="例如：中式职场养生指南">
+                            </div>
+                            <div class="form-group">
+                                <label>副标题</label>
+                                <input type="text" id="book-subtitle" placeholder="例如：忙碌专业人士的日常健康实践">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>书籍主题 / 简介 *</label>
+                            <textarea id="book-topic" placeholder="简要描述这本书讲什么，目标读者是谁..."></textarea>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="icon">&#128295;</div>
+                            <h3>写作参数</h3>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>目标总字数</label>
+                                <input type="number" id="book-words" value="25000" min="5000" max="100000" step="1000">
+                            </div>
+                            <div class="form-group">
+                                <label>章节数量</label>
+                                <input type="number" id="book-chapters" value="10" min="3" max="30">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>目标读者</label>
+                                <input type="text" id="book-audience" value="25-45岁职场人士" placeholder="如：初学者、专业人士">
+                            </div>
+                            <div class="form-group">
+                                <label>写作语气</label>
+                                <input type="text" id="book-tone" value="口语化、温暖、直接" placeholder="如：学术、幽默">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>禁用词汇（用逗号分隔）</label>
+                                <input type="text" id="book-forbidden" value="气功、经络、阴阳失调、灵修" placeholder="如：气功、经络">
+                            </div>
+                            <div class="form-group">
+                                <label>科学解释方向</label>
+                                <input type="text" id="book-science" value="血液循环、神经系统、肌肉筋膜、压力激素" placeholder="如：血液循环、神经系统">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="btn-group">
+                        <button class="btn btn-secondary" onclick="prevStep()">上一步</button>
+                        <button class="btn btn-primary" id="btn-gen-outline" onclick="generateOutline()">生成大纲</button>
+                    </div>
+                </div>
+
+                <!-- Step 3: Outline Editor -->
+                <div class="step-panel" id="step-3">
+                    <h2 class="step-title">编辑大纲</h2>
+                    <p class="step-desc">调整章节结构、标题、大纲和字数目标</p>
+
+                    <div class="outline-list" id="outline-list">
+                        <div style="padding:40px;color:var(--text-muted);text-align:center;">
+                            请先在上一步生成大纲
+                        </div>
+                    </div>
+
+                    <div class="outline-total" id="outline-total">目标总字数：<strong>0</strong> 字</div>
+
+                    <div style="margin-top:16px;">
+                        <button class="btn btn-success btn-small" onclick="addChapter()">+ 添加章节</button>
+                    </div>
+
+                    <div class="btn-group">
+                        <button class="btn btn-secondary" onclick="prevStep()">上一步</button>
+                        <button class="btn btn-primary" onclick="nextStep()">确认大纲，开始生成</button>
+                    </div>
+                </div>
+
+                <!-- Step 4: Generation -->
+                <div class="step-panel" id="step-4">
+                    <h2 class="step-title">生成章节内容</h2>
+                    <p class="step-desc">逐个或批量生成各章节，支持在线编辑</p>
+
+                    <div class="progress-section">
+                        <div class="progress-bar-track">
+                            <div class="progress-bar-fill" id="progress-fill" style="width:0%"></div>
+                        </div>
+                        <div class="progress-text" id="progress-text">准备就绪</div>
+                    </div>
+
+                    <div class="btn-group" style="margin-bottom:20px;">
+                        <button class="btn btn-primary" id="btn-start-gen" onclick="startBatchGeneration()">开始批量生成</button>
+                        <button class="btn btn-ghost" onclick="checkProgress()">刷新进度</button>
+                    </div>
+
+                    <div class="chapter-cards" id="chapter-cards"></div>
+
+                    <div class="log-drawer" id="log-drawer">
+                        <div class="log-drawer-header" onclick="toggleLogDrawer()">
+                            <span>&#128203; 运行日志</span>
+                            <span>▼</span>
+                        </div>
+                        <div class="log-drawer-body" id="log-content">
+                            <div class="log-entry">等待开始...</div>
+                        </div>
+                    </div>
+
+                    <div class="btn-group">
+                        <button class="btn btn-secondary" onclick="prevStep()">上一步</button>
+                        <button class="btn btn-primary hidden" id="btn-to-export" onclick="nextStep()">前往导出</button>
+                    </div>
+                </div>
+
+                <!-- Step 5: Export -->
+                <div class="step-panel" id="step-5">
+                    <h2 class="step-title">导出书稿</h2>
+                    <p class="step-desc">预览完整书稿并导出</p>
+
+                    <div id="export-summary"></div>
+
+                    <div class="form-group">
+                        <label>书稿预览</label>
+                        <div class="preview-box" id="preview-content">请先生成章节内容...</div>
+                    </div>
+
+                    <div class="btn-group">
+                        <button class="btn btn-secondary" onclick="prevStep()">上一步</button>
+                        <button class="btn btn-ghost" onclick="copyToClipboard()">复制到剪贴板</button>
+                        <button class="btn btn-success" onclick="exportManuscript()">下载 Markdown 文件</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Provider selection helper -->
+    <script>
+        function selectProvider(provider) {
+            document.querySelectorAll('.select-card').forEach(el => el.classList.remove('selected'));
+            document.getElementById('select-' + provider).classList.add('selected');
+            document.getElementById('provider').value = provider;
+            document.querySelectorAll('.provider-fields').forEach(el => el.classList.remove('active'));
+            document.getElementById(provider + '-fields').classList.add('active');
+        }
+    </script>
+    <select id="provider" style="display:none;">
+        <option value="ollama">ollama</option>
+        <option value="openai">openai</option>
+    </select>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
